@@ -94,6 +94,7 @@ spec:
           command: ["sh", "-c"]
           args:
             - |
+              unset KAFKA_PORT
               export KAFKA_NODE_ID=$(( ${HOSTNAME##*-} + 1 ))
               export KAFKA_ADVERTISED_LISTENERS="SASL_PLAINTEXT://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:29092,CONTROLLER://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:9093"
               echo "Starting Kafka with NODE_ID=$KAFKA_NODE_ID and ADVERTISED_LISTENERS=$KAFKA_ADVERTISED_LISTENERS"
