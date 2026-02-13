@@ -10,7 +10,7 @@ data:
   kafka_server_jaas.conf: |
     KafkaServer {
       org.apache.kafka.common.security.plain.PlainLoginModule required
-      user_kafka-admin="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw"
-      user_kafka-ui="KCF1TMJuMzkRhOa2pnT8Dl5GzTdpixf123"
+      user_kafka-admin="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw";
+      user_kafka-ui="KCF1TMJuMzkRhOa2pnT8Dl5GzTdpixf123";
       user_schema-registry="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdT";
     };
