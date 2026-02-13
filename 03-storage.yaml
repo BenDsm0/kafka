@@ -1,14 +1,15 @@
+# PV pour Kafka Pod 0
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: kafka-hostpath-pv
+  name: kafka-pv-0
   namespace: gnspd-kafka
   labels:
     app: kafka
-    type: hostpath
+    replica: "0"
 spec:
   capacity:
-    storage: 100Gi
+    storage: 50Gi
   accessModes:
     - ReadWriteMany
   hostPath:
@@ -18,25 +19,69 @@ spec:
   storageClassName: "hostpath"
 
 ---
+# PV pour Kafka Pod 1
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: PersistentVolume
 metadata:
-  name: kafka-hostpath-pvc
+  name: kafka-pv-1
   namespace: gnspd-kafka
   labels:
     app: kafka
-    type: hostpath
+    replica: "1"
 spec:
+  capacity:
+    storage: 50Gi
   accessModes:
     - ReadWriteMany
-  resources:
-    requests:
-      storage: 100Gi
+  hostPath:
+    path: "/mnt/kube_interne_hotspare/kafka/data"
+    type: DirectoryOrCreate
+  persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"
-  volumeName: kafka-hostpath-pv
 
 ---
-# PVC secondaire pour Schema Registry (mis à jour en hostpath également)
+# PV pour Kafka Pod 2
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: kafka-pv-2
+  namespace: gnspd-kafka
+  labels:
+    app: kafka
+    replica: "2"
+spec:
+  capacity:
+    storage: 50Gi
+  accessModes:
+    - ReadWriteMany
+  hostPath:
+    path: "/mnt/kube_interne_hotspare/kafka/data"
+    type: DirectoryOrCreate
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: "hostpath"
+
+---
+# PV pour Schema Registry
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: schema-registry-pv
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: "/mnt/kube_interne_hotspare/kafka/data-sr"
+    type: DirectoryOrCreate
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: "hostpath"
+
+---
+# PVC pour Schema Registry (Deployment)
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -52,3 +97,4 @@ spec:
     requests:
       storage: 10Gi
   storageClassName: "hostpath"
+  volumeName: schema-registry-pv
