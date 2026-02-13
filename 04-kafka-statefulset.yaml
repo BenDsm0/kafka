@@ -100,6 +100,10 @@ spec:
             - name: KAFKA_OPTS
               value: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
 
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
             # ===== Pod Identity =====
             - name: KAFKA_NODE_ID
               valueFrom:
