@@ -1,5 +1,6 @@
 ###############################################################################
-# Kafka StatefulSet avec KRaft - VERSION CORRECTE (SANS custom command/args)
+# Kafka StatefulSet avec KRaft - VERSION FONCTIONNELLE
+# KAFKA_ADVERTISED_LISTENERS généré dynamiquement par pod
 ###############################################################################
 
 ---
@@ -91,6 +92,30 @@ spec:
           image: confluentinc/cp-kafka:7.5.0
           imagePullPolicy: IfNotPresent
 
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+
+              # Extraire le numéro du pod (0, 1, 2)
+              POD_NUMBER=${HOSTNAME##*-}
+              NODE_ID=$((POD_NUMBER + 1))
+
+              # Générer KAFKA_ADVERTISED_LISTENERS dynamiquement
+              export KAFKA_NODE_ID=$NODE_ID
+              export KAFKA_ADVERTISED_LISTENERS="SASL_PLAINTEXT://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:29092"
+
+              echo "=========================================="
+              echo "Kafka Configuration:"
+              echo "POD_NUMBER: $POD_NUMBER"
+              echo "NODE_ID: $NODE_ID"
+              echo "HOSTNAME: $HOSTNAME"
+              echo "KAFKA_ADVERTISED_LISTENERS: $KAFKA_ADVERTISED_LISTENERS"
+              echo "=========================================="
+
+              # Lancer Kafka
+              exec /etc/confluent/docker/run
+
           ports:
             - name: broker
               containerPort: 9092
@@ -105,11 +130,6 @@ spec:
               value: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
 
             # ===== Pod Identity =====
-            - name: KAFKA_NODE_ID
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-
             - name: HOSTNAME
               valueFrom:
                 fieldRef:
@@ -131,9 +151,6 @@ spec:
             # ===== Listeners Configuration =====
             - name: KAFKA_LISTENERS
               value: "SASL_PLAINTEXT://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093"
-
-            - name: KAFKA_ADVERTISED_LISTENERS
-              value: "SASL_PLAINTEXT://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:29092"
 
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
               value: "CONTROLLER:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,INTERNAL:SASL_PLAINTEXT"
@@ -187,7 +204,7 @@ spec:
           livenessProbe:
             tcpSocket:
               port: 9092
-            initialDelaySeconds: 30
+            initialDelaySeconds: 60
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
@@ -195,7 +212,7 @@ spec:
           readinessProbe:
             tcpSocket:
               port: 29092
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
