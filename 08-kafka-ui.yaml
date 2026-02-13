@@ -1,0 +1,172 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-ui
+spec:
+  type: ClusterIP
+  selector:
+    app: kafka-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-ui
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-ui
+    component: ui
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: kafka-ui
+  template:
+    metadata:
+      labels:
+        app: kafka-ui
+        component: ui
+    spec:
+      serviceAccountName: kafka-ui
+      
+      containers:
+        - name: kafka-ui
+          image: provectuslabs/kafka-ui:v0.7.2
+          imagePullPolicy: IfNotPresent
+          
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          
+          env:
+            # ===== Cluster Configuration =====
+            - name: KAFKA_CLUSTERS_0_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: KAFKA_CLUSTERS_0_NAME
+            
+            - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+            
+            - name: KAFKA_CLUSTERS_0_SECURITY_PROTOCOL
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: KAFKA_CLUSTERS_0_SECURITY_PROTOCOL
+            
+            - name: KAFKA_CLUSTERS_0_SASL_MECHANISM
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: KAFKA_CLUSTERS_0_SASL_MECHANISM
+            
+            # ===== SASL/PLAIN Credentials for Kafka Connection =====
+            - name: KAFKA_CLUSTERS_0_SASL_JAAS_CONFIG
+              value: >
+                org.apache.kafka.common.security.plain.PlainLoginModule required
+                username="$(KAFKA_UI_USER)"
+                password="$(KAFKA_UI_PWD)";
+            
+            - name: KAFKA_UI_USER
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: kafka-ui-user
+            
+            - name: KAFKA_UI_PWD
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: kafka-ui-password
+            
+            # ===== Schema Registry =====
+            - name: KAFKA_CLUSTERS_0_SCHEMAREGISTRY
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: KAFKA_CLUSTERS_0_SCHEMAREGISTRY
+            
+            # ===== UI Authentication =====
+            - name: AUTH_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: AUTH_TYPE
+            
+            - name: SPRING_SECURITY_USER_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-ui-login
+                  key: ui-login-user
+            
+            - name: SPRING_SECURITY_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-ui-login
+                  key: ui-login-password
+            
+            # ===== Logging =====
+            - name: LOGGING_LEVEL_COM_PROVECTUS
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: LOGGING_LEVEL_COM_PROVECTUS
+            
+            - name: LOGGING_LEVEL_ROOT
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-ui-config
+                  key: LOGGING_LEVEL_ROOT
+          
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 2
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kafka-ui
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-ui

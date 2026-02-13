@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-cli
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-cli
+    component: tools
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: kafka-cli
+  template:
+    metadata:
+      labels:
+        app: kafka-cli
+        component: tools
+    spec:
+      serviceAccountName: kafka-cli
+      
+      containers:
+        - name: kafka-cli
+          image: confluentinc/cp-kafka:7.5.0
+          imagePullPolicy: IfNotPresent
+          
+          command:
+            - bash
+            - -lc
+            - sleep infinity
+          
+          env:
+            # ===== JAAS Configuration =====
+            - name: KAFKA_OPTS
+              value: "-Djava.security.auth.login.config=/etc/kafka/jaas.conf"
+            
+            # ===== Default Bootstrap Servers =====
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:29092"
+            
+            # ===== SASL Configuration =====
+            - name: KAFKA_SECURITY_PROTOCOL
+              value: "SASL_PLAINTEXT"
+            
+            - name: KAFKA_SASL_MECHANISM
+              value: "PLAIN"
+            
+            - name: KAFKA_SASL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: kafka-admin-user
+            
+            - name: KAFKA_SASL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: kafka-admin-password
+          
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+          
+          volumeMounts:
+            - name: kafka-client-jaas
+              mountPath: /etc/kafka/jaas.conf
+              subPath: jaas-client.conf
+              readOnly: true
+            
+            - name: kafka-client-props
+              mountPath: /home/appuser
+              readOnly: true
+      
+      volumes:
+        - name: kafka-client-jaas
+          configMap:
+            name: kafka-client-jaas-config
+            defaultMode: 0444
+        
+        - name: kafka-client-props
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kafka-cli
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-cli

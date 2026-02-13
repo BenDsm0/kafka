@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gnspd-kafka
+  labels:
+    name: gnspd-kafka
+    app: kafka-stack

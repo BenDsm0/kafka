@@ -1,0 +1,169 @@
+###############################################################################
+# External Services - NodePort & LoadBalancer Exposure
+###############################################################################
+
+---
+# Kafka UI - NodePort (Port 8080 → 30080 sur les nœuds)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui-nodeport
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-ui
+    component: ui
+    expose: "true"
+spec:
+  type: NodePort
+  selector:
+    app: kafka-ui
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+      protocol: TCP
+
+---
+# Kafka UI - LoadBalancer (optionnel, si provider cloud disponible)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-ui-lb
+  namespace: gnspd-kafka
+  labels:
+    app: kafka-ui
+    component: ui
+    expose: "true"
+  annotations:
+    # Pour AWS
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    # Pour Azure
+    service.beta.kubernetes.io/azure-load-balancer-internal: "false"
+spec:
+  type: LoadBalancer
+  selector:
+    app: kafka-ui
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+
+---
+# Schema Registry - NodePort (Port 8081 → 30081 sur les nœuds)
+apiVersion: v1
+kind: Service
+metadata:
+  name: schema-registry-nodeport
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
+    component: registry
+    expose: "true"
+spec:
+  type: NodePort
+  selector:
+    app: schema-registry
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+      nodePort: 30081
+      protocol: TCP
+
+---
+# Schema Registry - LoadBalancer (optionnel)
+apiVersion: v1
+kind: Service
+metadata:
+  name: schema-registry-lb
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
+    component: registry
+    expose: "true"
+spec:
+  type: LoadBalancer
+  selector:
+    app: schema-registry
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+      protocol: TCP
+
+---
+# Kafka Broker - NodePort pour accès SASL/PLAINTEXT external (Port 9092 → 30092)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-broker-nodeport
+  namespace: gnspd-kafka
+  labels:
+    app: kafka
+    component: broker
+    expose: "true"
+spec:
+  type: NodePort
+  selector:
+    app: kafka
+  ports:
+    - name: broker-sasl
+      port: 9092
+      targetPort: 9092
+      nodePort: 30092
+      protocol: TCP
+
+---
+# Kafka Broker - LoadBalancer pour accès externe haute performance (optionnel)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-broker-lb
+  namespace: gnspd-kafka
+  labels:
+    app: kafka
+    component: broker
+    expose: "true"
+  annotations:
+    # Utiliser Network Load Balancer pour meilleure performance
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    # Préserver les IP sources
+    service.spec.externalTrafficPolicy: "Local"
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: kafka
+  ports:
+    - name: broker-sasl
+      port: 9092
+      targetPort: 9092
+      protocol: TCP
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+
+---
+# Kafka Controller - NodePort pour KRaft quorum (Port 9093 → 30093)
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-controller-nodeport
+  namespace: gnspd-kafka
+  labels:
+    app: kafka
+    component: controller
+    expose: "true"
+spec:
+  type: NodePort
+  selector:
+    app: kafka
+  ports:
+    - name: controller
+      port: 9093
+      targetPort: 9093
+      nodePort: 30093
+      protocol: TCP

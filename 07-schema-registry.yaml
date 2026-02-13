@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: schema-registry
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
+spec:
+  type: ClusterIP
+  selector:
+    app: schema-registry
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
+      protocol: TCP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schema-registry
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
+    component: registry
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: schema-registry
+  template:
+    metadata:
+      labels:
+        app: schema-registry
+        component: registry
+    spec:
+      serviceAccountName: schema-registry
+      
+      containers:
+        - name: schema-registry
+          image: confluentinc/cp-schema-registry:7.5.0
+          imagePullPolicy: IfNotPresent
+          
+          ports:
+            - name: http
+              containerPort: 8081
+              protocol: TCP
+          
+          env:
+            # ===== Host Configuration =====
+            - name: SCHEMA_REGISTRY_HOST_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_HOST_NAME
+            
+            - name: SCHEMA_REGISTRY_LISTENERS
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_LISTENERS
+            
+            # ===== Kafka Connection =====
+            - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
+            
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
+            
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM
+            
+            # ===== SASL/PLAIN Credentials =====
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG
+              value: >
+                org.apache.kafka.common.security.plain.PlainLoginModule required
+                username="$(SR_USERNAME)"
+                password="$(SR_PASSWORD)";
+            
+            - name: SR_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: schema-registry-user
+            
+            - name: SR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-credentials
+                  key: schema-registry-password
+            
+            # ===== Logging =====
+            - name: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
+            
+            - name: SCHEMA_REGISTRY_DEBUG
+              valueFrom:
+                configMapKeyRef:
+                  name: schema-registry-config
+                  key: SCHEMA_REGISTRY_DEBUG
+          
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          
+          livenessProbe:
+            httpGet:
+              path: /subjects
+              port: 8081
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          
+          readinessProbe:
+            httpGet:
+              path: /subjects
+              port: 8081
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 2
+          
+          volumeMounts:
+            - name: schema-registry-data
+              mountPath: /var/lib/schema-registry
+      
+      volumes:
+        - name: schema-registry-data
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: schema-registry
+  namespace: gnspd-kafka
+  labels:
+    app: schema-registry
