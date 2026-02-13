@@ -10,7 +10,7 @@
 | 2 | `01-secrets.yaml` | 2 | Secret | Credentials utilisateurs |
 | 3 | `01-secrets-updated.yaml` | 2 | Secret | JAAS secrets additionnels |
 | 4 | `02-configmap.yaml` | 3 | ConfigMap | Variables Kafka, SR, UI |
-| 5 | `03-storage.yaml` | 4 | PV+PVC | Persistance NFS 100Gi |
+| 5 | `03-storage.yaml` | 4 | PV+PVC | Persistance hostPath 100Gi |
 | 6 | `04-kafka-statefulset.yaml` | 6 | StatefulSet | **Kafka 3 replicas + Services** ⭐ |
 | 7 | `05-kafka-jaas-configmap.yaml` | 3 | ConfigMap | JAAS serveur |
 | 8 | `06-rbac.yaml` | 5 | RBAC | ServiceAccount + Roles |
@@ -77,19 +77,19 @@ gnspd-kafka Namespace
 │       └── JAAS client
 │
 ├── 💾 STORAGE
-│   ├── PV: kafka-nfs-pv (NFS 192.168.11.77)
-│   ├── PVC: kafka-nfs-pvc (100Gi)
+│   ├── PV: kafka-hostpath-pv (hostPath /mnt/kube_interne_hotspare/kafka/data)
+│   ├── PVC: kafka-hostpath-pvc (100Gi)
 │   └── PVC: schema-registry-pvc (10Gi)
 │
 ├── 🚀 KAFKA (StatefulSet - HA 3 replicas)
 │   ├── kafka-0 (Pod 1)
-│   │   └── Persisted to: /kafka-0 (NFS subpath)
+│   │   └── Persisted to: /kafka-0 (hostPath subpath)
 │   │
 │   ├── kafka-1 (Pod 2)
-│   │   └── Persisted to: /kafka-1 (NFS subpath)
+│   │   └── Persisted to: /kafka-1 (hostPath subpath)
 │   │
 │   ├── kafka-2 (Pod 3)
-│   │   └── Persisted to: /kafka-2 (NFS subpath)
+│   │   └── Persisted to: /kafka-2 (hostPath subpath)
 │   │
 │   └── Listeners:
 │       ├── SASL_PLAINTEXT://0.0.0.0:9092 (external)
@@ -211,7 +211,7 @@ kafka:29092 (INTERNAL)
 - KRaft quorum 3-node
 
 ✅ **Persistance**
-- NFS ReadWriteMany (100Gi)
+- hostPath ReadWriteMany (100Gi)
 - SubPaths d'isolation (kafka-0, kafka-1, kafka-2)
 - Données préservées après redéploiement
 
@@ -274,19 +274,16 @@ openssl rand -base64 32  # Répéter 4 fois
 - ✅ kubectl configuré
 - ✅ 3 nœuds (recommandé pour HA)
 
-### Serveur NFS
-- ✅ IP: 192.168.11.77
-- ✅ Export: /usr/share/k8s/kafka/data
+### Stockage hostPath
+- ✅ Chemin: /mnt/kube_interne_hotspare/kafka/data
 - ✅ Permissions: 777 ou uid 1000
 - ✅ Espace: 100Gi minimum
 
-**Setup NFS**:
+**Setup Stockage**:
 ```bash
-ssh 192.168.11.77
-sudo mkdir -p /usr/share/k8s/kafka/data
-sudo chmod 777 /usr/share/k8s/kafka/data
-echo "/usr/share/k8s/kafka/data *(rw,sync,no_subtree_check,no_root_squash)" | sudo tee -a /etc/exports
-sudo exportfs -ra
+# Sur chaque nœud
+sudo mkdir -p /mnt/kube_interne_hotspare/kafka/data
+sudo chmod 777 /mnt/kube_interne_hotspare/kafka/data
 ```
 
 ---
@@ -296,7 +293,7 @@ sudo exportfs -ra
 | Aspect | Docker-Compose | Kubernetes |
 |--------|---|---|
 | Replicas | 1 | 3 (HA) |
-| Persistance | Local | NFS (100Gi) |
+| Persistance | Local | hostPath (100Gi) |
 | Scaling | Manuel | Auto (`kubectl scale`) |
 | Auto-healing | ❌ Non | ✅ Oui |
 | Services | 2 | 10+ |
@@ -370,9 +367,9 @@ kubectl delete namespace gnspd-kafka
 
 ## ✅ Checklist déploiement
 
-- [ ] NFS configuré et accessible
+- [ ] hostPath configuré et accessible
 - [ ] Kubectl connecté au cluster
-- [ ] IP NFS adaptée dans `03-storage.yaml`
+- [ ] Chemin hostPath adapté dans `03-storage.yaml`
 - [ ] Mots de passe générés (optionnel)
 - [ ] `./deploy.sh deploy` exécuté
 - [ ] `./deploy.sh verify` validé

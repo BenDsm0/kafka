@@ -1,4 +1,4 @@
-# Guide de Déploiement Kafka sur Kubernetes (HA avec NFS)
+# Guide de Déploiement Kafka sur Kubernetes (HA avec hostPath)
 
 ## 📋 Table des matières
 1. [Architecture](#architecture)
@@ -21,9 +21,9 @@
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │      Kafka StatefulSet (3 replicas - HA)             │   │
-│  │  kafka-0.kafka-headless  ←→ NFS PV (/kafka-0)       │   │
-│  │  kafka-1.kafka-headless  ←→ NFS PV (/kafka-1)       │   │
-│  │  kafka-2.kafka-headless  ←→ NFS PV (/kafka-2)       │   │
+│  │  kafka-0.kafka-headless  ←→ hostPath PV (/kafka-0)       │
+│  │  kafka-1.kafka-headless  ←→ hostPath PV (/kafka-1)       │
+│  │  kafka-2.kafka-headless  ←→ hostPath PV (/kafka-2)       │
 │  │                                                        │   │
 │  │  Listeners:                                           │   │
 │  │    - SASL_PLAINTEXT://0.0.0.0:9092  (external)      │   │
@@ -45,8 +45,8 @@
 │  └──────────────────────────────────────────────────────┘   │
 │                                                               │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │            Persistent Storage (NFS)                   │   │
-│  │  Server: 192.168.11.77:/usr/share/k8s/kafka/data    │   │
+│  │            Persistent Storage (hostPath)              │   │
+│  │  Path: /mnt/kube_interne_hotspare/kafka/data        │   │
 │  │  Access Mode: ReadWriteMany                           │   │
 │  │  Size: 100Gi                                          │   │
 │  └──────────────────────────────────────────────────────┘   │
@@ -73,35 +73,19 @@
 - CNI réseau fonctionnel
 - Kubectl configuré et accessible
 
-### NFS Server
-- IP: `192.168.11.77`
-- Chemin export: `/usr/share/k8s/kafka/data`
-- Permissions: 777 ou propriétaire UID 1000
+### hostPath Storage
+- Chemin: `/mnt/kube_interne_hotspare/kafka/data`
+- Permissions: 777 ou propriétaire UID 1000 sur chaque nœud
 - Espace disque: Minimum 100Gi recommandé
 
 ```bash
-# Sur le serveur NFS, vérifier/créer le répertoire
-sudo mkdir -p /usr/share/k8s/kafka/data
-sudo chmod 777 /usr/share/k8s/kafka/data
-sudo chown nobody:nogroup /usr/share/k8s/kafka/data
-
-# Vérifier /etc/exports
-cat /etc/exports
-# Doit contenir:
-# /usr/share/k8s/kafka/data *(rw,sync,no_subtree_check,no_root_squash)
-
-# Redémarrer NFS si nécessaire
-sudo systemctl restart nfs-server
+# S'assurer que le répertoire existe sur chaque nœud
+sudo mkdir -p /mnt/kube_interne_hotspare/kafka/data
+sudo chmod 777 /mnt/kube_interne_hotspare/kafka/data
 ```
 
-### Client NFS sur les nœuds K8s
-```bash
-# Chaque nœud doit avoir les outils NFS
-sudo apt-get install nfs-common -y
-
-# Vérifier la connexion
-sudo showmount -e 192.168.11.77
-```
+### Accès au stockage
+Le stockage `hostPath` nécessite que le chemin soit accessible sur les nœuds où les pods Kafka sont programmés. Si `/mnt/kube_interne_hotspare` est un montage partagé (ex: SAN/NAS) sur tous les nœuds, c'est idéal pour la HA.
 
 ---
 
@@ -200,13 +184,12 @@ resources:
     cpu: "500m"
 ```
 
-#### 3. **NFS Server** (03-storage.yaml)
+#### 3. **hostPath Storage** (03-storage.yaml)
 
-Modifier l'IP et le chemin NFS:
+Modifier le chemin hostPath:
 ```yaml
-nfs:
-  server: "192.168.11.77"                    # Votre serveur NFS
-  path: "/usr/share/k8s/kafka/data"         # Votre export NFS
+hostPath:
+  path: "/mnt/kube_interne_hotspare/kafka/data"
 ```
 
 #### 4. **Taille de stockage** (03-storage.yaml)
@@ -273,8 +256,8 @@ kafka-broker-api-versions --bootstrap-server kafka:29092
 kubectl get pv -n gnspd-kafka
 kubectl get pvc -n gnspd-kafka
 
-# Vérifier les permissions NFS
-ssh user@192.168.11.77 "ls -la /usr/share/k8s/kafka/data"
+# Vérifier le stockage sur chaque nœud
+ssh user@node-ip "ls -la /mnt/kube_interne_hotspare/kafka/data"
 # Doit montrer: kafka-0, kafka-1, kafka-2
 ```
 
@@ -316,12 +299,10 @@ kubectl logs -n gnspd-kafka kafka-0
 ```
 
 **Solutions**:
-1. Vérifier NFS:
+1. Vérifier le hostPath:
 ```bash
 # Sur le nœud K8s
-mount | grep kafka
-sudo mount -t nfs 192.168.11.77:/usr/share/k8s/kafka/data /mnt/test
-sudo umount /mnt/test
+ls -la /mnt/kube_interne_hotspare/kafka/data
 ```
 
 2. Vérifier les permissions Secrets:
@@ -335,11 +316,9 @@ kubectl describe secret kafka-credentials -n gnspd-kafka
 kubectl describe configmap kafka-jaas-config -n gnspd-kafka
 ```
 
-### Problème 2: Pas d'espace disque NFS
-
 **Symptômes**: Kafka écrit mais ne crée pas d'autres logs
 ```bash
-ssh user@192.168.11.77 "df -h /usr/share/k8s/kafka/data"
+df -h /mnt/kube_interne_hotspare
 ```
 
 **Solution**: Augmenter l'espace ou nettoyer les données anciennes
@@ -383,14 +362,6 @@ kubectl describe deployment schema-registry -n gnspd-kafka | grep -A 20 "Environ
 
 # Secret utilisé
 kubectl get secret kafka-credentials -n gnspd-kafka -o yaml | grep schema-registry
-```
-
-### Problème 5: Données NFS perdues après redémarrage
-
-**Cause**: PersistentVolume mal configuré
-```bash
-# Vérifier la politique de réclamation
-kubectl get pv kafka-nfs-pv -n gnspd-kafka -o yaml | grep -i reclaim
 ```
 
 **Solution**: Assurer que `persistentVolumeReclaimPolicy: Retain`
@@ -484,7 +455,7 @@ Pour activer TLS/SSL:
 | `01-secrets.yaml` | 2 | Secrets credentials |
 | `01-secrets-updated.yaml` | 2 | JAAS secrets supplémentaires |
 | `02-configmap.yaml` | 3 | ConfigMaps variables |
-| `03-storage.yaml` | 4 | PV & PVC NFS |
+| `03-storage.yaml` | 4 | PV & PVC hostPath |
 | `05-kafka-jaas-configmap.yaml` | 3 | JAAS server config |
 | `06-rbac.yaml` | 5 | RBAC & ServiceAccounts |
 | `04-kafka-statefulset.yaml` | 6 | StatefulSet Kafka (3 replicas) |

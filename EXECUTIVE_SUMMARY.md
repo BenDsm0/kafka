@@ -5,7 +5,7 @@
 Les fichiers Docker-Compose originaux ont été transformés en **13 manifestes Kubernetes complètement structurés** pour un déploiement **Production-Ready** sur un cluster Kubernetes avec:
 
 - ✅ **Haute Disponibilité (HA)** : 3 replicas Kafka
-- ✅ **Persistance NFS** : Stockage partagé avec subPaths d'isolation
+- ✅ **Persistance hostPath** : Stockage local/partagé (ex: SAN) avec subPaths d'isolation
 - ✅ **Sécurité SASL/PLAIN** : Authentification tous les services
 - ✅ **ConfigMaps & Secrets** : Gestion complète des configurations
 - ✅ **RBAC** : Contrôle d'accès minimal
@@ -20,7 +20,7 @@ Les fichiers Docker-Compose originaux ont été transformés en **13 manifestes 
 |--------|---|---|
 | **Architecture** | 2 containers (Kafka + Schema Registry) + CLI | 3 Pods Kafka (StatefulSet) + 2 Services + CLI |
 | **Replicas** | 1 instance | 3 instances (HA) |
-| **Persistance** | Volume local | NFS PersistentVolume (100Gi) |
+| **Persistance** | Volume local | hostPath PersistentVolume (100Gi) |
 | **Réseau** | Bridge local | ClusterIP + Services |
 | **Sécurité** | Basique (fichier local) | Secrets K8s + RBAC |
 | **Configuration** | Variables d'env + fichiers | ConfigMaps + Secrets |
@@ -50,7 +50,7 @@ Les fichiers Docker-Compose originaux ont été transformés en **13 manifestes 
 
 ### Phase 3: Stockage & RBAC (2 fichiers)
 ```yaml
-03-storage.yaml               # PersistentVolume + PersistentVolumeClaim (NFS)
+03-storage.yaml               # PersistentVolume + PersistentVolumeClaim (hostPath)
 06-rbac.yaml                  # ServiceAccount + Role + RoleBinding
 ```
 
@@ -137,9 +137,9 @@ jaas-internal: "org.apache.kafka.common.security.plain.PlainLoginModule required
 ### Storage
 | Ressource | Type | Mode d'accès | Taille | Serveur |
 |-----------|------|--------------|--------|---------|
-| kafka-nfs-pv | PersistentVolume | ReadWriteMany | 100Gi | 192.168.11.77 |
-| kafka-nfs-pvc | PersistentVolumeClaim | ReadWriteMany | 100Gi | NFS |
-| schema-registry-pvc | PersistentVolumeClaim | ReadWriteOnce | 10Gi | NFS |
+| kafka-hostpath-pv | PersistentVolume | ReadWriteMany | 100Gi | /mnt/kube_interne_hotspare/kafka/data |
+| kafka-hostpath-pvc | PersistentVolumeClaim | ReadWriteMany | 100Gi | hostPath |
+| schema-registry-pvc | PersistentVolumeClaim | ReadWriteOnce | 10Gi | hostPath |
 
 ### Services
 | Service | Type | Port | Cible |
@@ -160,7 +160,7 @@ jaas-internal: "org.apache.kafka.common.security.plain.PlainLoginModule required
 
 ### 2. **Persistance**
 - ❌ Docker-Compose: Volume local non partagé
-- ✅ Kubernetes: NFS ReadWriteMany avec subPaths (kafka-0, kafka-1, kafka-2)
+- ✅ Kubernetes: hostPath ReadWriteMany avec subPaths (kafka-0, kafka-1, kafka-2)
 
 ### 3. **Résilience**
 - ❌ Docker-Compose: Redémarrage manuel après crash
@@ -265,7 +265,7 @@ volumeClaimTemplates:
   - metadata:
       name: kafka-data
     spec:
-      storageClassName: "nfs"
+      storageClassName: "hostpath"
       resources:
         requests:
           storage: 50Gi
@@ -275,11 +275,11 @@ volumeClaimTemplates:
 
 ## ✅ Checklist de déploiement
 
-- [ ] Vérifier connectivité NFS (192.168.11.77)
-- [ ] Créer répertoire NFS: `/usr/share/k8s/kafka/data` (chmod 777)
+- [ ] Vérifier le stockage hostPath (/mnt/kube_interne_hotspare/kafka/data) sur chaque nœud
+- [ ] Créer répertoire: `/mnt/kube_interne_hotspare/kafka/data` (chmod 777)
 - [ ] Vérifier accès kubectl au cluster
 - [ ] Générer des mots de passe sécurisés
-- [ ] Adapter l'IP NFS dans `03-storage.yaml` si nécessaire
+- [ ] Adapter le chemin hostPath dans `03-storage.yaml` si nécessaire
 - [ ] Adapter les replicas Kafka dans `04-kafka-statefulset.yaml` si besoin
 - [ ] Déployer avec: `./deploy.sh deploy`
 - [ ] Vérifier: `./deploy.sh verify`

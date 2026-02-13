@@ -128,18 +128,17 @@ openssl rand -base64 32
 
 ### 5️⃣ `03-storage.yaml` (1.1K) - Persistance
 **Crée**:
-- `kafka-nfs-pv`: PersistentVolume NFS (100Gi)
-- `kafka-nfs-pvc`: PersistentVolumeClaim (100Gi)
+- `kafka-hostpath-pv`: PersistentVolume hostPath (100Gi)
+- `kafka-hostpath-pvc`: PersistentVolumeClaim (100Gi)
 - `schema-registry-pvc`: PersistentVolumeClaim (10Gi)
 
 **Dépendances**: `00-namespace.yaml`
-**Configuration NFS requise**:
-- Serveur: `192.168.11.77`
-- Chemin: `/usr/share/k8s/kafka/data`
+**Configuration du stockage hostPath requise**:
+- Chemin: `/mnt/kube_interne_hotspare/kafka/data`
 
 **⚠️ CRITIQUE AVANT DÉPLOIEMENT**:
 ```bash
-ssh 192.168.11.77 "mkdir -p /usr/share/k8s/kafka/data && chmod 777 /usr/share/k8s/kafka/data"
+sudo mkdir -p /mnt/kube_interne_hotspare/kafka/data && chmod 777 /mnt/kube_interne_hotspare/kafka/data
 ```
 
 ---
@@ -161,7 +160,7 @@ ssh 192.168.11.77 "mkdir -p /usr/share/k8s/kafka/data && chmod 777 /usr/share/k8
 - 3 pods Kafka (kafka-0, kafka-1, kafka-2)
 - Listeners: SASL_PLAINTEXT (9092), INTERNAL (29092), CONTROLLER (9093)
 - KRaft quorum configuration
-- NFS persistence avec subPaths (kafka-0, kafka-1, kafka-2)
+- hostPath persistence avec subPaths (kafka-0, kafka-1, kafka-2)
 - Health checks (liveness + readiness)
 - Resource limits
 - Pod anti-affinity
@@ -356,7 +355,7 @@ kubectl apply -k .
 ### `DEPLOYMENT_GUIDE.md` - Complet (15K)
 **Contient**:
 - Architecture détaillée
-- Prérequis NFS
+- Prérequis hostPath
 - Ordre de déploiement pas-à-pas
 - Configuration de tous les paramètres
 - Vérification complète
@@ -470,10 +469,10 @@ kubectl delete namespace gnspd-kafka
 ## ✅ Checklist de déploiement
 
 1. [ ] Lire `README.md`
-2. [ ] Vérifier NFS (192.168.11.77:/usr/share/k8s/kafka/data)
+2. [ ] Vérifier le stockage (/mnt/kube_interne_hotspare/kafka/data)
 3. [ ] Vérifier kubectl connecté au cluster
 4. [ ] Générer mots de passe sécurisés
-5. [ ] Adapter IP NFS dans `03-storage.yaml` si nécessaire
+5. [ ] Adapter le chemin hostPath dans `03-storage.yaml` si nécessaire
 6. [ ] Exécuter: `./deploy.sh deploy`
 7. [ ] Attendre 3-5 minutes
 8. [ ] Exécuter: `./deploy.sh verify`

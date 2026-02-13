@@ -1,6 +1,6 @@
 # 🚀 Kafka Stack Kubernetes - Manifestes Complets
 
-Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déployer une **stack Kafka hautement disponible (HA) avec 3 replicas** utilisant un serveur NFS pour la persistance des données.
+Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déployer une **stack Kafka hautement disponible (HA) avec 3 replicas** utilisant un stockage hostPath pour la persistance des données.
 
 ---
 
@@ -18,7 +18,7 @@ Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déploy
 | 3 | `02-configmap.yaml` | ConfigMaps | Variables d'environnement Kafka |
 | 3 | `05-kafka-jaas-configmap.yaml` | ConfigMap | Configuration JAAS serveur |
 | 3 | `10-kafka-client-jaas.yaml` | ConfigMap | Configuration JAAS client |
-| 4 | `03-storage.yaml` | Storage | PersistentVolume (NFS) et PersistentVolumeClaims |
+| 4 | `03-storage.yaml` | Storage | PersistentVolume (hostPath) et PersistentVolumeClaims |
 | 5 | `06-rbac.yaml` | RBAC | ServiceAccounts et Roles |
 | 6 | `04-kafka-statefulset.yaml` | Kafka | StatefulSet 3 replicas (broker + controller KRaft) |
 | 7 | `07-schema-registry.yaml` | Schema Registry | Deployment Schema Registry |
@@ -30,7 +30,7 @@ Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déploy
 
 - **`DEPLOYMENT_GUIDE.md`** - Guide complet de déploiement avec:
   - Architecture détaillée
-  - Prérequis et configuration NFS
+  - Prérequis et configuration hostPath
   - Ordre de déploiement
   - Vérification et troubleshooting
   - Monitoring et maintenance
@@ -58,7 +58,7 @@ Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déploy
          │  ├─ kafka-1 (Pod 2)                          │
          │  └─ kafka-2 (Pod 3)                          │
          │      │                                        │
-         │      └─→ NFS PV (192.168.11.77)             │
+         │      └─→ hostPath PV (/mnt/kube_interne_hotspare/kafka/data) │
          │          ├─ /kafka-0                         │
          │          ├─ /kafka-1                         │
          │          └─ /kafka-2                         │
@@ -71,7 +71,7 @@ Ce répertoire contient tous les manifestes Kubernetes nécessaires pour déploy
          └─────────────────────────────────────────────┘
 
 Sécurité: SASL/PLAIN (3 utilisateurs: kafka-admin, kafka-ui, schema-registry)
-Persistence: NFS ReadWriteMany avec subPaths pour isolation
+Persistence: hostPath ReadWriteMany avec subPaths pour isolation
 ```
 
 ---
@@ -134,31 +134,27 @@ kubectl get all -n gnspd-kafka
 - ✅ Accès kubectl configuré
 - ✅ Ressources suffisantes (minimum 3 nœuds recommandés)
 
-### Serveur NFS
-- ✅ IP: `192.168.11.77`
-- ✅ Export: `/usr/share/k8s/kafka/data`
+### Stockage hostPath
+- ✅ Chemin: `/mnt/kube_interne_hotspare/kafka/data`
 - ✅ Espace disque: 100Gi (recommandé)
 - ✅ Permissions: 777 ou UID 1000
 
-**Configuration NFS**:
+**Configuration du stockage**:
 ```bash
-# Sur le serveur NFS
-sudo mkdir -p /usr/share/k8s/kafka/data
-sudo chmod 777 /usr/share/k8s/kafka/data
-echo "/usr/share/k8s/kafka/data *(rw,sync,no_subtree_check,no_root_squash)" | sudo tee -a /etc/exports
-sudo exportfs -ra
+# Sur chaque nœud
+sudo mkdir -p /mnt/kube_interne_hotspare/kafka/data
+sudo chmod 777 /mnt/kube_interne_hotspare/kafka/data
 ```
 
 ---
 
 ## ⚙️ Configuration personnalisée
 
-### Changer l'IP NFS
+### Modifier le chemin hostPath
 Modifier dans `03-storage.yaml`:
 ```yaml
-nfs:
-  server: "YOUR_NFS_IP"                    # Remplacer
-  path: "/your/nfs/path"                   # Remplacer
+hostPath:
+  path: "/mnt/kube_interne_hotspare/kafka/data"
 ```
 
 ### Changer le nombre de replicas Kafka
@@ -215,9 +211,9 @@ kafka-topics --list --bootstrap-server kafka:29092
 kafka-metadata-quorum describe --bootstrap-server kafka:9093
 ```
 
-### 4. Vérifier le stockage NFS
+### 4. Vérifier le stockage hostPath
 ```bash
-ssh user@192.168.11.77 "ls -la /usr/share/k8s/kafka/data"
+ls -la /mnt/kube_interne_hotspare/kafka/data
 # Doit afficher: kafka-0, kafka-1, kafka-2 (répertoires)
 ```
 
@@ -306,13 +302,13 @@ Pour toutes les options d'accès détaillées, voir `SERVICES_ACCESS_GUIDE.md`
 ### Kafka pods en CrashLoopBackOff
 ```bash
 kubectl logs -n gnspd-kafka kafka-0
-# Vérifier: NFS connectivity, JAAS config, Secrets, storage permissions
+# Vérifier: hostPath connectivity, JAAS config, Secrets, storage permissions
 ```
 
 ### Pas d'espace disque
 ```bash
 kubectl exec -it -n gnspd-kafka kafka-0 -- df -h
-ssh user@192.168.11.77 "du -sh /usr/share/k8s/kafka/data"
+ls -la /mnt/kube_interne_hotspare/kafka/data
 ```
 
 ### Erreurs SASL/PLAIN
@@ -332,9 +328,9 @@ kubectl rollout restart statefulset/kafka -n gnspd-kafka
 
 ### Backup des données
 ```bash
-# Via NFS (méthode recommandée)
-ssh user@192.168.11.77 "tar -czf /backup/kafka-backup.tar.gz \
-  /usr/share/k8s/kafka/data"
+# Via hostPath
+ssh user@node-ip "tar -czf /backup/kafka-backup.tar.gz \
+  /mnt/kube_interne_hotspare/kafka/data"
 
 # Via Kubernetes
 kubectl cp gnspd-kafka/kafka-0:/var/lib/kafka/data ./backup/
@@ -383,7 +379,7 @@ kubectl rollout status statefulset/kafka -n gnspd-kafka
 ├── 01-secrets.yaml                   # Credentials utilisateurs
 ├── 01-secrets-updated.yaml           # JAAS secrets
 ├── 02-configmap.yaml                 # Env variables
-├── 03-storage.yaml                   # PV/PVC NFS
+├── 03-storage.yaml                   # PV/PVC hostPath
 ├── 04-kafka-statefulset.yaml         # StatefulSet Kafka
 ├── 05-kafka-jaas-configmap.yaml      # JAAS server config
 ├── 06-rbac.yaml                      # ServiceAccount + RBAC

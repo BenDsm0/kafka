@@ -2,7 +2,7 @@
 
 ###############################################################################
 # Kafka Stack on Kubernetes - Deployment Script
-# This script deploys the complete Kafka stack with HA and NFS storage
+# This script deploys the complete Kafka stack with HA and hostPath storage
 ###############################################################################
 
 set -e  # Exit on any error
