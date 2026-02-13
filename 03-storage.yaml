@@ -34,7 +34,7 @@ spec:
   accessModes:
     - ReadWriteMany
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data"
+    path: "/mnt/kube_interne_hotspare/kafka/data1"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"
@@ -55,7 +55,7 @@ spec:
   accessModes:
     - ReadWriteMany
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data"
+    path: "/mnt/kube_interne_hotspare/kafka/data2"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"

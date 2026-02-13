@@ -51,7 +51,6 @@ spec:
       targetPort: 9093
 
 ---
-# StatefulSet Kafka
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -74,41 +73,68 @@ spec:
     spec:
       serviceAccountName: kafka
 
+      # Initialisation du répertoire hostPath
+      initContainers:
+        - name: init-hostpath
+          image: busybox:1.35
+          command: ["sh", "-c"]
+          args:
+            - |
+              mkdir -p /var/lib/kafka/data
+              chmod 777 /var/lib/kafka/data
+          volumeMounts:
+            - name: kafka-data
+              mountPath: /var/lib/kafka/data
+
       containers:
         - name: kafka
           image: confluentinc/cp-kafka:7.5.0
           imagePullPolicy: IfNotPresent
 
+          command: ["sh", "-c"]
+          args:
+            - |
+              export KAFKA_NODE_ID=$(( ${HOSTNAME##*-} + 1 ))
+              export KAFKA_ADVERTISED_LISTENERS="SASL_PLAINTEXT://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:29092,CONTROLLER://${HOSTNAME}.kafka-headless.gnspd-kafka.svc.cluster.local:9093"
+              echo "Starting Kafka with NODE_ID=$KAFKA_NODE_ID and ADVERTISED_LISTENERS=$KAFKA_ADVERTISED_LISTENERS"
+              exec /etc/confluent/docker/run
+
           ports:
             - name: broker
               containerPort: 9092
+              protocol: TCP
             - name: internal
               containerPort: 29092
+              protocol: TCP
             - name: controller
               containerPort: 9093
+              protocol: TCP
 
           env:
             # ===== JAAS Configuration =====
             - name: KAFKA_OPTS
               value: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
 
-            # ===== Pod Identity =====
-            - name: KAFKA_NODE_ID
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-
             - name: HOSTNAME
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
 
+            # ===== Pod Identity =====
+            # Handled dynamically in startup command
+
             # ===== KRaft Configuration =====
             - name: KAFKA_PROCESS_ROLES
-              value: "broker,controller"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_PROCESS_ROLES
 
             - name: KAFKA_CONTROLLER_LISTENER_NAMES
-              value: "CONTROLLER"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_CONTROLLER_LISTENER_NAMES
 
             - name: KAFKA_CONTROLLER_QUORUM_VOTERS
               value: "1@kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:9093,2@kafka-1.kafka-headless.gnspd-kafka.svc.cluster.local:9093,3@kafka-2.kafka-headless.gnspd-kafka.svc.cluster.local:9093"
@@ -120,49 +146,84 @@ spec:
             - name: KAFKA_LISTENERS
               value: "SASL_PLAINTEXT://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093"
 
-            - name: KAFKA_ADVERTISED_LISTENERS
-              value: "SASL_PLAINTEXT://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:29092"
+            # KAFKA_ADVERTISED_LISTENERS handled dynamically in startup command
 
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
-              value: "CONTROLLER:PLAINTEXT,SASL_PLAINTEXT:SASL_PLAINTEXT,INTERNAL:SASL_PLAINTEXT"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
 
             - name: KAFKA_INTER_BROKER_LISTENER_NAME
-              value: "INTERNAL"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_INTER_BROKER_LISTENER_NAME
 
             # ===== SASL Configuration =====
             - name: KAFKA_SASL_ENABLED_MECHANISMS
-              value: "PLAIN"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_SASL_ENABLED_MECHANISMS
 
             - name: KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL
-              value: "PLAIN"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL
 
-            # ===== JAAS Users =====
+            # ===== JAAS Users (SASL/PLAIN) =====
             - name: KAFKA_LISTENER_NAME_SASL_PLAINTEXT_PLAIN_SASL_JAAS_CONFIG
-              value: 'org.apache.kafka.common.security.plain.PlainLoginModule required user_kafka-admin="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw" user_kafka-ui="KCF1TMJuMzkRhOa2pnT8Dl5GzTdpixf123" user_schema-registry="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdT";'
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-jaas-secret
+                  key: jaas-sasl-plaintext
 
             - name: KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG
-              value: 'org.apache.kafka.common.security.plain.PlainLoginModule required user_kafka-admin="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw" user_kafka-ui="KCF1TMJuMzkRhOa2pnT8Dl5GzTdpixf123" user_schema-registry="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdT";'
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-jaas-secret
+                  key: jaas-internal
 
-            # ===== Storage =====
+            # ===== Storage Configuration =====
             - name: KAFKA_LOG_DIRS
-              value: "/var/lib/kafka/data"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_LOG_DIRS
 
             # ===== Replication =====
             - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
-              value: "1"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
 
             - name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
-              value: "1"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR
 
             - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
-              value: "1"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
 
             # ===== Log Retention =====
             - name: KAFKA_LOG_RETENTION_HOURS
-              value: "168"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_LOG_RETENTION_HOURS
 
             - name: KAFKA_LOG_CLEANUP_POLICY
-              value: "delete"
+              valueFrom:
+                configMapKeyRef:
+                  name: kafka-config
+                  key: KAFKA_LOG_CLEANUP_POLICY
 
           resources:
             requests:
@@ -191,6 +252,8 @@ spec:
           volumeMounts:
             - name: kafka-data
               mountPath: /var/lib/kafka/data
+              subPathExpr: $(HOSTNAME) # kafka-0, kafka-1, kafka-2
+
             - name: kafka-jaas-config
               mountPath: /etc/kafka/kafka_server_jaas.conf
               subPath: kafka_server_jaas.conf
@@ -200,8 +263,10 @@ spec:
         - name: kafka-jaas-config
           configMap:
             name: kafka-jaas-config
+            defaultMode: 0444
 
       affinity:
+        # Spread pods across different nodes
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
