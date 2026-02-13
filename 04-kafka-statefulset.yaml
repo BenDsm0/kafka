@@ -140,6 +140,8 @@ spec:
 
             # KAFKA_ADVERTISED_LISTENERS handled dynamically in startup command
 
+            - name: KAFKA_ADVERTISED_LISTENERS
+              value: "SASL_PLAINTEXT://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:9092,INTERNAL://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:29092"
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
               valueFrom:
                 configMapKeyRef:
