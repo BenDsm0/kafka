@@ -252,7 +252,6 @@ spec:
           volumeMounts:
             - name: kafka-data
               mountPath: /var/lib/kafka/data
-              subPathExpr: $(HOSTNAME) # kafka-0, kafka-1, kafka-2
 
             - name: kafka-jaas-config
               mountPath: /etc/kafka/kafka_server_jaas.conf
