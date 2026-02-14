@@ -41,17 +41,17 @@ spec:
         component: registry
     spec:
       serviceAccountName: schema-registry
-      
+
       containers:
         - name: schema-registry
           image: confluentinc/cp-schema-registry:7.5.0
           imagePullPolicy: IfNotPresent
-          
+
           ports:
             - name: http
               containerPort: 8081
               protocol: TCP
-          
+
           env:
             # ===== Host Configuration =====
             - name: SCHEMA_REGISTRY_HOST_NAME
@@ -59,64 +59,64 @@ spec:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_HOST_NAME
-            
+
             - name: SCHEMA_REGISTRY_LISTENERS
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_LISTENERS
-            
+
             # ===== Kafka Connection =====
             - name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS
-            
+
             - name: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL
-            
+
             - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM
-            
+
             # ===== SASL/PLAIN Credentials =====
-            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG
-              value: >
-                org.apache.kafka.common.security.plain.PlainLoginModule required
-                username="$(SR_USERNAME)"
-                password="$(SR_PASSWORD)";
-            
             - name: SR_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: kafka-credentials
                   key: schema-registry-user
-            
+
             - name: SR_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: kafka-credentials
                   key: schema-registry-password
-            
+
+            - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG
+              value: >
+                org.apache.kafka.common.security.plain.PlainLoginModule required
+                username="$(SR_USERNAME)"
+                password="$(SR_PASSWORD)";
+
             # ===== Logging =====
             - name: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
-            
+
             - name: SCHEMA_REGISTRY_DEBUG
               valueFrom:
                 configMapKeyRef:
                   name: schema-registry-config
                   key: SCHEMA_REGISTRY_DEBUG
-          
+
           resources:
             requests:
               memory: "256Mi"
@@ -124,7 +124,7 @@ spec:
             limits:
               memory: "512Mi"
               cpu: "500m"
-          
+
           livenessProbe:
             httpGet:
               path: /subjects
@@ -133,7 +133,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
-          
+
           readinessProbe:
             httpGet:
               path: /subjects
@@ -142,11 +142,11 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 2
-          
+
           volumeMounts:
             - name: schema-registry-data
               mountPath: /var/lib/schema-registry
-      
+
       volumes:
         - name: schema-registry-data
           emptyDir: {}
