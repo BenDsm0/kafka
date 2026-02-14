@@ -78,25 +78,6 @@ spec:
                   name: kafka-ui-config
                   key: KAFKA_CLUSTERS_0_SASL_MECHANISM
 
-            # ===== SASL/PLAIN Credentials for Kafka Connection =====
-            - name: KAFKA_UI_USER
-              valueFrom:
-                secretKeyRef:
-                  name: kafka-credentials
-                  key: kafka-ui-user
-
-            - name: KAFKA_UI_PWD
-              valueFrom:
-                secretKeyRef:
-                  name: kafka-credentials
-                  key: kafka-ui-password
-
-            - name: KAFKA_CLUSTERS_0_SASL_JAAS_CONFIG
-              value: >
-                org.apache.kafka.common.security.plain.PlainLoginModule required
-                username="$(KAFKA_UI_USER)"
-                password="$(KAFKA_UI_PWD)";
-
             # ===== Schema Registry =====
             - name: KAFKA_CLUSTERS_0_SCHEMAREGISTRY
               valueFrom:

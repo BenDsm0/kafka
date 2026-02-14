@@ -120,9 +120,6 @@ spec:
             - name: KAFKA_OPTS
               value: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
 
-            - name: KAFKA_SASL_JAAS_CONFIG
-              value: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="kafka-admin" password="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw";'
-
             - name: HOSTNAME
               valueFrom:
                 fieldRef:
