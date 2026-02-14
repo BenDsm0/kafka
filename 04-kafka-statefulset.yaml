@@ -117,6 +117,9 @@ spec:
 
           env:
             # ===== JAAS Configuration =====
+            - name: KAFKA_OPTS
+              value: "-Djava.security.auth.login.config=/etc/kafka/kafka_server_jaas.conf"
+
             - name: KAFKA_SASL_JAAS_CONFIG
               value: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="kafka-admin" password="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw";'
 
@@ -257,6 +260,9 @@ spec:
           volumeMounts:
             - name: kafka-data
               mountPath: /var/lib/kafka/data
+            - name: kafka-jaas-config
+              mountPath: /etc/kafka/kafka_server_jaas.conf
+              subPath: kafka_server_jaas.conf
 
       affinity:
         # Spread pods across different nodes
@@ -271,6 +277,11 @@ spec:
                       values:
                         - kafka
                 topologyKey: kubernetes.io/hostname
+      volumes:
+        - name: kafka-jaas-config
+          configMap:
+            name: kafka-jaas-config
+            defaultMode: 0444
 
   volumeClaimTemplates:
     - metadata:
