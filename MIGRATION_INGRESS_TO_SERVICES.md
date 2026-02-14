@@ -58,12 +58,12 @@ spec:
   ports:
     - port: 8080
       targetPort: 8080
-      nodePort: 30080  # Port ouvert sur TOUS les nœuds
+      nodePort: 30280  # Port ouvert sur TOUS les nœuds
 ```
 
 **Avantages**:
 - ✅ Pas de dépendance externe
-- ✅ Accès direct: `<NODE_IP>:30080`
+- ✅ Accès direct: `<NODE_IP>:30280`
 - ✅ Fonctionne everywhere (on-premise, cloud, local)
 
 ### 2. LoadBalancer Services (Cloud)
@@ -132,10 +132,10 @@ kubectl get nodes -o wide
 # Exemple: 192.168.1.100
 
 # Accéder à Kafka UI
-http://192.168.1.100:30080
+http://192.168.1.100:30280
 
 # Accéder à Schema Registry
-http://192.168.1.100:30081
+http://192.168.1.100:30281
 ```
 
 #### LoadBalancer (Cloud)
@@ -152,11 +152,11 @@ http://<EXTERNAL-IP>
 ## 📋 Services créés
 
 ### 1. Kafka UI
-- **NodePort**: `kafka-ui-nodeport` → Port **30080**
+- **NodePort**: `kafka-ui-nodeport` → Port **30280**
 - **LoadBalancer**: `kafka-ui-lb` → Port **80**
 
 ### 2. Schema Registry
-- **NodePort**: `schema-registry-nodeport` → Port **30081**
+- **NodePort**: `schema-registry-nodeport` → Port **30281**
 - **LoadBalancer**: `schema-registry-lb` → Port **8081**
 
 ### 3. Kafka Broker
@@ -211,7 +211,7 @@ kafka-console-producer --broker-list 192.168.1.100:30092 \
 ```bash
 # Utiliser NodePort
 kubectl get nodes -o wide
-# http://<NODE_IP>:30080
+# http://<NODE_IP>:30280
 ```
 
 ### Pour Production sur Cloud (AWS/Azure/GCP)
@@ -234,7 +234,7 @@ kubectl port-forward -n gnspd-kafka svc/kafka-ui 8080:8080
 
 | Ingress | Service Équivalent |
 |---------|-------------------|
-| `kafka-ui.example.com` | `<NODE_IP>:30080` (NodePort) |
+| `kafka-ui.example.com` | `<NODE_IP>:30280` (NodePort) |
 | DNS custom | IP statique du nœud |
 | TLS via cert-manager | Passthrough ou LB natif |
 | 1 Ingress = N services | N Services indépendants |

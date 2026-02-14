@@ -64,7 +64,7 @@ chmod +x deploy.sh
 KAFKA UI (Web Dashboard)
 ──────────────────────
 📍 NodePort (Production):
-   http://<NODE_IP>:30080
+   http://<NODE_IP>:30280
    Login: admin / U6VbJ97S0PwLv0ftAGcisODSC98mQRt3
 
 📍 Port-forward (Dev):
@@ -73,7 +73,7 @@ KAFKA UI (Web Dashboard)
 
 SCHEMA REGISTRY (API REST)
 ──────────────────────────
-📍 NodePort:  http://<NODE_IP>:30081/subjects
+📍 NodePort:  http://<NODE_IP>:30281/subjects
 📍 Port-forward: kubectl port-forward -n gnspd-kafka svc/schema-registry 8081:8081
 
 KAFKA BROKER (Clients)

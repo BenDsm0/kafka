@@ -6,8 +6,8 @@
 
 | Service | Port Interne | NodePort | Accès |
 |---------|--------------|----------|-------|
-| **Kafka UI** | 8080 | **30080** | `http://<NODE_IP>:30080` |
-| **Schema Registry** | 8081 | **30081** | `http://<NODE_IP>:30081` |
+| **Kafka UI** | 8080 | **30280** | `http://<NODE_IP>:30280` |
+| **Schema Registry** | 8081 | **30281** | `http://<NODE_IP>:30281` |
 | **Kafka Broker** | 9092 | **30092** | `<NODE_IP>:30092` (SASL/PLAINTEXT) |
 | **Kafka Controller** | 9093 | **30093** | `<NODE_IP>:30093` (KRaft) |
 
@@ -31,7 +31,7 @@
 kubectl get nodes -o wide
 
 # Accéder à Kafka UI
-http://<NODE_IP>:30080
+http://<NODE_IP>:30280
 
 # Credentials
 Username: admin
@@ -63,7 +63,7 @@ http://<LOADBALANCER_IP>:80
 kubectl get nodes -o wide
 
 # Tester l'API
-curl http://<NODE_IP>:30081/subjects
+curl http://<NODE_IP>:30281/subjects
 ```
 
 #### Méthode 2: Port-forward (développement)
@@ -161,8 +161,8 @@ kafka-broker-api-versions --bootstrap-server kafka:29092
 │  └─ kafka-ui:8080                                           │
 │                                                               │
 │  EXTERNE - NODEPORT                                          │
-│  ├─ kafka-ui-nodeport:30080 → kafka-ui:8080               │
-│  ├─ schema-registry-nodeport:30081 → sr:8081              │
+│  ├─ kafka-ui-nodeport:30280 → kafka-ui:8080               │
+│  ├─ schema-registry-nodeport:30281 → sr:8081              │
 │  ├─ kafka-broker-nodeport:30092 → kafka:9092              │
 │  └─ kafka-controller-nodeport:30093 → kafka:9093          │
 │                                                               │
@@ -252,10 +252,10 @@ kubectl get svc -n gnspd-kafka -o wide | grep -E "(LoadBalancer|NodePort)"
 ### Tester la connectivité
 ```bash
 # Tester Kafka UI
-curl -v http://<NODE_IP>:30080
+curl -v http://<NODE_IP>:30280
 
 # Tester Schema Registry
-curl -v http://<NODE_IP>:30081/subjects
+curl -v http://<NODE_IP>:30281/subjects
 
 # Tester Kafka Broker (telnet)
 telnet <NODE_IP> 30092
@@ -298,11 +298,11 @@ kubectl get svc -n gnspd-kafka -w
 # 1. Trouver l'IP d'un nœud K8s
 kubectl get nodes -o wide
 # Exemple output: <NODE_NAME>   Ready   <IP>
-# Kafka UI: http://<IP>:30080
+# Kafka UI: http://<IP>:30280
 
 # 2. Depuis un client externe
-curl http://<NODE_IP>:30080
-curl http://<NODE_IP>:30081/subjects
+curl http://<NODE_IP>:30280
+curl http://<NODE_IP>:30281/subjects
 telnet <NODE_IP> 30092
 ```
 

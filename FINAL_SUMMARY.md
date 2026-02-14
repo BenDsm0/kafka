@@ -104,8 +104,8 @@ gnspd-kafka Namespace
 │
 └── 🌐 SERVICES EXTERNES
     ├── NODEPORT (On-premise / Dev)
-    │   ├── kafka-ui-nodeport:30080
-    │   ├── schema-registry-nodeport:30081
+    │   ├── kafka-ui-nodeport:30280
+    │   ├── schema-registry-nodeport:30281
     │   ├── kafka-broker-nodeport:30092
     │   └── kafka-controller-nodeport:30093
     │
@@ -155,7 +155,7 @@ kubectl apply -k .
 ```bash
 # Trouver l'IP d'un nœud
 kubectl get nodes -o wide
-# Accéder à: http://<NODE_IP>:30080
+# Accéder à: http://<NODE_IP>:30280
 # Login: admin / U6VbJ97S0PwLv0ftAGcisODSC98mQRt3
 ```
 
@@ -175,7 +175,7 @@ kubectl port-forward -n gnspd-kafka svc/kafka-ui 8080:8080
 
 **NodePort**
 ```bash
-curl http://<NODE_IP>:30081/subjects
+curl http://<NODE_IP>:30281/subjects
 ```
 
 **LoadBalancer**

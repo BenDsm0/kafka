@@ -3,7 +3,7 @@
 ###############################################################################
 
 ---
-# Kafka UI - NodePort (Port 8080 → 30080 sur les nœuds)
+# Kafka UI - NodePort (Port 8080 → 30280 sur les nœuds)
 apiVersion: v1
 kind: Service
 metadata:
@@ -21,7 +21,7 @@ spec:
     - name: http
       port: 8080
       targetPort: 8080
-      nodePort: 30080
+      nodePort: 30280
       protocol: TCP
 
 ---
@@ -51,7 +51,7 @@ spec:
       protocol: TCP
 
 ---
-# Schema Registry - NodePort (Port 8081 → 30081 sur les nœuds)
+# Schema Registry - NodePort (Port 8081 → 30281 sur les nœuds)
 apiVersion: v1
 kind: Service
 metadata:
@@ -69,7 +69,7 @@ spec:
     - name: http
       port: 8081
       targetPort: 8081
-      nodePort: 30081
+      nodePort: 30281
       protocol: TCP
 
 ---

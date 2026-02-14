@@ -248,7 +248,7 @@ ls -la /mnt/kube_interne_hotspare/kafka/data
 kubectl get nodes -o wide
 
 # Accéder à
-http://<NODE_IP>:30080
+http://<NODE_IP>:30280
 
 # Credentials
 Username: admin
@@ -271,7 +271,7 @@ kubectl get svc kafka-ui-lb -n gnspd-kafka -w
 
 **Option 1: NodePort**
 ```bash
-curl http://<NODE_IP>:30081/subjects
+curl http://<NODE_IP>:30281/subjects
 ```
 
 **Option 2: Port-forward**
