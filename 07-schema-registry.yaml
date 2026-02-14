@@ -47,6 +47,12 @@ spec:
           image: confluentinc/cp-schema-registry:7.5.0
           imagePullPolicy: IfNotPresent
 
+          command: ["sh", "-c"]
+          args:
+            - |
+              unset SCHEMA_REGISTRY_PORT
+              exec /etc/confluent/docker/run
+
           ports:
             - name: http
               containerPort: 8081

@@ -44,11 +44,14 @@ metadata:
 data:
   SCHEMA_REGISTRY_HOST_NAME: "schema-registry"
   SCHEMA_REGISTRY_LISTENERS: "http://0.0.0.0:8081"
-  SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: "kafka:29092"
+
+  SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: |
+    SASL_PLAINTEXT://kafka-0.kafka-headless.gnspd-kafka.svc.cluster.local:9092,
+    SASL_PLAINTEXT://kafka-1.kafka-headless.gnspd-kafka.svc.cluster.local:9092,
+    SASL_PLAINTEXT://kafka-2.kafka-headless.gnspd-kafka.svc.cluster.local:9092
   SCHEMA_REGISTRY_KAFKASTORE_SECURITY_PROTOCOL: "SASL_PLAINTEXT"
   SCHEMA_REGISTRY_KAFKASTORE_SASL_MECHANISM: "PLAIN"
 
-  # Schema Registry Logs
   SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL: "INFO"
   SCHEMA_REGISTRY_DEBUG: "false"
 
