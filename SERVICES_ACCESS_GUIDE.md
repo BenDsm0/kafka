@@ -176,6 +176,44 @@ kafka-broker-api-versions --bootstrap-server kafka:29092
 
 ---
 
+## 📝 Variables de Connexion Backend
+
+Pour vos applications backend (**Spring Boot**, **Node.js**, **Python**, etc.) tournant **dans le cluster Kubernetes**, voici les variables à utiliser.
+
+### Option A: Connexion Simple (PLAINTEXT)
+*Recommandé pour les applications dans le même namespace ou cluster sécurisé.*
+
+| Variable | Valeur |
+|----------|--------|
+| **BOOTSTRAP_SERVERS** | `kafka.gnspd-kafka.svc.cluster.local:29092` |
+| **SECURITY_PROTOCOL** | `PLAINTEXT` |
+| **SASL_MECHANISM** | *(Non requis)* |
+| **USERNAME** | *(Non requis)* |
+| **PASSWORD** | *(Non requis)* |
+
+### Option B: Connexion Sécurisée (SASL_PLAINTEXT)
+*Recommandé si l'application nécessite une authentification stricte.*
+
+| Variable | Valeur |
+|----------|--------|
+| **BOOTSTRAP_SERVERS** | `kafka.gnspd-kafka.svc.cluster.local:9092` |
+| **SECURITY_PROTOCOL** | `SASL_PLAINTEXT` |
+| **SASL_MECHANISM** | `PLAIN` |
+| **JAAS_CONFIG** | *(Voir format ci-dessous)* |
+| **USERNAME** | `kafka-admin` |
+| **PASSWORD** | `StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw` |
+
+#### Format JAAS (Java/Spring)
+```properties
+sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="kafka-admin" password="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw";
+```
+
+#### Format SASL (Clients standards)
+- **User**: `kafka-admin`
+- **Password**: `StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw`
+
+---
+
 ## 📡 Connecter un client externe
 
 ### Python (aiokafka)
