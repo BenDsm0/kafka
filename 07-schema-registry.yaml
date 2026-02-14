@@ -105,10 +105,7 @@ spec:
                   key: schema-registry-password
 
             - name: SCHEMA_REGISTRY_KAFKASTORE_SASL_JAAS_CONFIG
-              value: >
-                org.apache.kafka.common.security.plain.PlainLoginModule required
-                username="$(SR_USERNAME)"
-                password="$(SR_PASSWORD)";
+              value: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="$(SR_USERNAME)" password="$(SR_PASSWORD)";'
 
             # ===== Logging =====
             - name: SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL
