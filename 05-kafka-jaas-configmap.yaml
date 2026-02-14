@@ -14,3 +14,9 @@ data:
       user_kafka-ui="KCF1TMJuMzkRhOa2pnT8Dl5GzTdpixf123"
       user_schema-registry="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdT";
     };
+
+    KafkaClient {
+      org.apache.kafka.common.security.plain.PlainLoginModule required
+      username="kafka-admin"
+      password="StryLWOcrsqdSxIJ88sAuAYHBJx839JqdTw";
+    };
