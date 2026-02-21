@@ -262,6 +262,20 @@ spec:
               subPath: kafka_server_jaas.conf
 
       affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - sp-node-worker01
+                      - sp-node-worker02
+                      - sp-node-worker03
+                      - sp-node-worker04
+                      - sp-node-worker05
+                      - sp-node-worker06
+                      - sp-node-worker07
         # Spread pods across different nodes
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:

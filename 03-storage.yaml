@@ -20,7 +20,7 @@ spec:
     name: kafka-data-kafka-0
     namespace: gnspd-kafka
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data"
+    path: "/mnt/data-service-public/kafka/data"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"
@@ -44,7 +44,7 @@ spec:
     name: kafka-data-kafka-1
     namespace: gnspd-kafka
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data1"
+    path: "/mnt/data-service-public/kafka/data1"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"
@@ -68,7 +68,7 @@ spec:
     name: kafka-data-kafka-2
     namespace: gnspd-kafka
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data2"
+    path: "/mnt/data-service-public/kafka/data2"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"
@@ -91,125 +91,7 @@ spec:
     name: schema-registry-pvc
     namespace: gnspd-kafka
   hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data-sr"
-    type: DirectoryOrCreate
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: "hostpath"
-
----
-# PVC pour Schema Registry (Deployment)
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: schema-registry-pvc
-  namespace: gnspd-kafka
-  labels:
-    app: schema-registry
-    type: hostpath
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
-  storageClassName: "hostpath"
-  volumeName: schema-registry-pv
-
-###############################################################################
-# PersistentVolumes et PersistentVolumeClaims pour Kafka
-###############################################################################
-
----
-# PV pour Kafka Pod 0
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: kafka-pv-0
-  namespace: gnspd-kafka
-  labels:
-    app: kafka
-    replica: "0"
-spec:
-  capacity:
-    storage: 50Gi
-  accessModes:
-    - ReadWriteOnce
-  claimRef:
-    name: kafka-data-kafka-0
-    namespace: gnspd-kafka
-  hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data"
-    type: DirectoryOrCreate
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: "hostpath"
-
----
-# PV pour Kafka Pod 1
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: kafka-pv-1
-  namespace: gnspd-kafka
-  labels:
-    app: kafka
-    replica: "1"
-spec:
-  capacity:
-    storage: 50Gi
-  accessModes:
-    - ReadWriteOnce
-  claimRef:
-    name: kafka-data-kafka-1
-    namespace: gnspd-kafka
-  hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data1"
-    type: DirectoryOrCreate
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: "hostpath"
-
----
-# PV pour Kafka Pod 2
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: kafka-pv-2
-  namespace: gnspd-kafka
-  labels:
-    app: kafka
-    replica: "2"
-spec:
-  capacity:
-    storage: 50Gi
-  accessModes:
-    - ReadWriteOnce
-  claimRef:
-    name: kafka-data-kafka-2
-    namespace: gnspd-kafka
-  hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data2"
-    type: DirectoryOrCreate
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: "hostpath"
-
----
-# PV pour Schema Registry
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: schema-registry-pv
-  namespace: gnspd-kafka
-  labels:
-    app: schema-registry
-spec:
-  capacity:
-    storage: 10Gi
-  accessModes:
-    - ReadWriteOnce
-  claimRef:
-    name: schema-registry-pvc
-    namespace: gnspd-kafka
-  hostPath:
-    path: "/mnt/kube_interne_hotspare/kafka/data-sr"
+    path: "/mnt/data-service-public/kafka/data-sr"
     type: DirectoryOrCreate
   persistentVolumeReclaimPolicy: Retain
   storageClassName: "hostpath"

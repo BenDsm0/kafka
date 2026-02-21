@@ -17,7 +17,7 @@ resources:
   - 07-schema-registry.yaml
   - 08-kafka-ui.yaml
   - 09-kafka-cli.yaml
-  - 11-ingress.yaml
+  - 11-services-external.yaml
 
 # Labels appliqués à toutes les ressources
 commonLabels:
@@ -28,16 +28,7 @@ commonLabels:
 # Annotations appliquées à toutes les ressources
 commonAnnotations:
   version: "1.0"
-  deployed-date: "2026-02"
-
-# Configuration générique
-vars:
-  - name: KAFKA_NAMESPACE
-    objref:
-      kind: Namespace
-      name: gnspd-kafka
-    fieldref:
-      fieldpath: metadata.name
+  deployed-date: "2026-02-21"
 
 # Images
 images:
